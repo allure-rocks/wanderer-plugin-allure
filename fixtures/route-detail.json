@@ -1,0 +1,23 @@
+{
+  "id": "2222222222222222222222",
+  "name": "Synthetic col",
+  "description": "A synthetic planned route",
+  "sport": "cycling_road",
+  "distance": 1234.5,
+  "ascent": 125.0,
+  "descent": 25.0,
+  "min_elevation": 100.0,
+  "max_elevation": 225.0,
+  "average_grade": 4.5,
+  "match_tolerance_meters": 100,
+  "active": false,
+  "imported": true,
+  "import_key": "planned-route-1",
+  "created_at": "2026-12-01T10:00:00Z",
+  "updated_at": "2026-12-02T11:00:00Z",
+  "links": {
+    "self": "https://allure.example/api/rest/v1/routes/2222222222222222222222",
+    "gpx": "https://allure.example/api/rest/v1/routes/2222222222222222222222/gpx",
+    "web": "https://allure.example/segments/2222222222222222222222"
+  }
+}

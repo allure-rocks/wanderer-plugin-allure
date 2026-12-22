@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="wanderer-plugin-allure tests" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Synthetic planned route</name>
+    <trkseg>
+      <trkpt lat="45.0000" lon="6.4000"><ele>100</ele></trkpt>
+      <trkpt lat="45.0100" lon="6.4100"><ele>125</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

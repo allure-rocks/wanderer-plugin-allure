@@ -1,0 +1,4 @@
+github.com/extism/go-pdk v1.1.3 h1:hfViMPWrqjN6u67cIYRALZTZLk/enSPpNKa+rZ9X2SQ=
+github.com/extism/go-pdk v1.1.3/go.mod h1:Gz+LIU/YCKnKXhgge8yo5Yu1F/lbv7KtKFkiCSzW/P4=
+github.com/open-wanderer/wanderer/plugins/sdk v0.1.1-0.20261024143509-a241d1b391e2 h1:s+7iQy8JrEDHBaA2hQKnQjg1Qqsr23QCR4rbvLXPKVg=
+github.com/open-wanderer/wanderer/plugins/sdk v0.1.1-0.20261024143509-a241d1b391e2/go.mod h1:4FYaiu3sBfEJ2SPxEaO9DPPvoXm670jmDI7PlvX2Ujg=

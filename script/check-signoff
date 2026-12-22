@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+if ! git rev-parse --verify HEAD >/dev/null 2>&1; then
+  printf '%s\n' 'No commit to check.' >&2
+  exit 1
+fi
+
+if git rev-parse --verify --quiet origin/main >/dev/null; then
+  commits=$(git rev-list origin/main..HEAD)
+else
+  commits=$(git rev-list HEAD)
+fi
+
+for commit in $commits; do
+  if ! git log -1 --format=%B "$commit" | grep -Eq '^Signed-off-by: .+ <[^<>]+@[^<>]+>$'; then
+    printf 'Missing DCO trailer in %s. Run: git commit --amend --signoff --no-edit\n' "$commit" >&2
+    exit 1
+  fi
+done
+
+printf '%s\n' 'DCO Signed-off-by trailer(s) found.'

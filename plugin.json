@@ -1,0 +1,415 @@
+{
+  "$schema": "https://raw.githubusercontent.com/open-wanderer/wanderer/a241d1b391e2ea388762e3bf617244afb7b892c3/plugins/schema/plugin.schema.json",
+  "manifestVersion": "1.0",
+  "id": "allure",
+  "type": "trails",
+  "name": "Allure",
+  "description": "Copies your saved Allure routes into wanderer.",
+  "version": "0.1.0",
+  "runtime": {
+    "type": "wasm",
+    "entrypoint": "plugin.wasm"
+  },
+  "capabilities": [
+    {
+      "name": "list_routes",
+      "version": "v1",
+      "export": "list_routes_v1"
+    },
+    {
+      "name": "get_route_detail",
+      "version": "v1",
+      "export": "get_route_detail_v1"
+    }
+  ],
+  "auth": {
+    "contexts": {
+      "allure_bearer": {
+        "type": "bearer",
+        "secretField": "token"
+      }
+    }
+  },
+  "permissions": {
+    "network": {
+      "connectors": [
+        {
+          "name": "allure",
+          "type": "configured",
+          "configKey": "allure",
+          "allowedPathPrefixes": [
+            "/api/rest/v1/routes"
+          ],
+          "auth": [
+            "allure_bearer"
+          ],
+          "supportsCustomTLS": true
+        }
+      ]
+    },
+    "auth": [
+      "allure_bearer"
+    ],
+    "downloads": {
+      "maxBytes": 16777216,
+      "contentTypes": [
+        "application/json",
+        "application/gpx+xml"
+      ]
+    }
+  },
+  "hostConfig": {
+    "planned": true,
+    "completed": false,
+    "privacy": "original",
+    "merge": {
+      "enabled": false
+    },
+    "createSummitLogForCompleted": false,
+    "categoryMapping": {
+      "cycling": "Biking",
+      "cycling_electric": "Biking",
+      "cycling_gravel": "Biking",
+      "cycling_road": "Biking",
+      "cycling_trekking": "Biking",
+      "cycling_virtual": "Biking",
+      "mountain_biking": "Biking",
+      "mountain_biking_electric": "Biking",
+      "running": "Running",
+      "running_virtual": "Running",
+      "trail": "Running",
+      "hiking": "Hiking",
+      "walking": "Walking",
+      "snowshoes": "Walking",
+      "mountaineering": "Climbing",
+      "skiing_alpine": "Skiing",
+      "skiing_cross_country": "Skiing",
+      "skiing_touring": "Skiing",
+      "snowboarding": "Skiing",
+      "canoeing": "Canoeing",
+      "canoeing_whitewater": "Canoeing",
+      "kayaking": "Canoeing",
+      "kayaking_whitewater": "Canoeing",
+      "halfbike": "Biking",
+      "inline_skating": "Other",
+      "ice_skating": "Other",
+      "open_water_swimming": "Other",
+      "swimrun": "Other",
+      "rowing": "Other",
+      "standup_paddleboarding": "Other",
+      "windsurfing": "Other",
+      "paragliding": "Other"
+    }
+  },
+  "metadata": {
+    "displayName": "Allure",
+    "descriptions": {
+      "en": "Copies your saved Allure routes into wanderer.",
+      "fr": "Copie vos itinéraires Allure dans wanderer.",
+      "de": "Kopiert deine gespeicherten Allure-Routen nach wanderer.",
+      "es": "Copia tus rutas guardadas de Allure en wanderer.",
+      "nl": "Kopieert je opgeslagen Allure-routes naar wanderer."
+    },
+    "information": {
+      "en": "Copies the routes you saved in Allure into wanderer. They arrive as private trails, and new ones follow with each automatic sync. If you later change or delete a route in Allure, its copy in wanderer does not change. Your activities are never copied.\n\nTo connect the plugin: in Allure, open Settings → API and webhooks, create a token with the “Read my workouts” permission, then paste it into this plugin's settings. The administrator of this wanderer server must first have entered the address of your Allure server.\n\nPrivacy: the whole route is copied, including the parts inside your Allure privacy zones. Check the start and finish before making a copy public.",
+      "fr": "Copie dans wanderer les itinéraires que vous avez enregistrés dans Allure. Ils arrivent en privé, et les nouveaux suivent à chaque synchronisation automatique. Si vous modifiez ou supprimez ensuite un itinéraire dans Allure, sa copie dans wanderer ne change pas. Vos activités ne sont jamais copiées.\n\nPour connecter le plugin : dans Allure, ouvrez Paramètres → API et webhooks, créez un jeton avec la permission « Lire mes activités », puis collez-le dans les réglages de ce plugin. L'administrateur de ce serveur wanderer doit d'abord avoir indiqué l'adresse de votre serveur Allure.\n\nConfidentialité : l'itinéraire est copié en entier, y compris les parties situées dans vos zones de confidentialité Allure. Vérifiez le départ et l'arrivée avant de rendre une copie publique.",
+      "de": "Kopiert die Routen, die du in Allure gespeichert hast, nach wanderer. Sie kommen als private Trails an, neue folgen bei jeder automatischen Synchronisierung. Wenn du eine Route später in Allure änderst oder löschst, bleibt die Kopie in wanderer unverändert. Deine Aktivitäten werden nie kopiert.\n\nSo verbindest du das Plugin: Öffne in Allure Einstellungen → API und Webhooks, erstelle ein Token mit der Berechtigung „Meine Aktivitäten lesen“ und füge es in den Einstellungen dieses Plugins ein. Vorher muss die Administration dieses wanderer-Servers die Adresse deines Allure-Servers eingetragen haben.\n\nPrivatsphäre: Die Route wird vollständig kopiert, auch die Abschnitte in deinen Privatsphäre-Zonen von Allure. Prüfe Start und Ziel, bevor du eine Kopie öffentlich machst.",
+      "es": "Copia en wanderer las rutas que has guardado en Allure. Llegan como rutas privadas y las nuevas se añaden en cada sincronización automática. Si después modificas o eliminas una ruta en Allure, su copia en wanderer no cambia. Tus actividades nunca se copian.\n\nPara conectar el plugin: en Allure, abre Ajustes → API y webhooks, crea un token con el permiso «Leer mis actividades» y pégalo en los ajustes de este plugin. Antes, la persona que administra este servidor de wanderer debe haber indicado la dirección de tu servidor de Allure.\n\nPrivacidad: la ruta se copia entera, incluidas las partes que están dentro de tus zonas de privacidad de Allure. Comprueba la salida y la llegada antes de hacer pública una copia.",
+      "nl": "Kopieert de routes die je in Allure hebt opgeslagen naar wanderer. Ze komen binnen als privéroutes en nieuwe volgen bij elke automatische synchronisatie. Als je een route later in Allure wijzigt of verwijdert, verandert de kopie in wanderer niet. Je activiteiten worden nooit gekopieerd.\n\nZo koppel je de plugin: open in Allure Instellingen → API en webhooks, maak een token aan met de machtiging ‘Mijn activiteiten lezen’ en plak het in de instellingen van deze plugin. De beheerder van deze wanderer-server moet eerst het adres van je Allure-server hebben ingevuld.\n\nPrivacy: de hele route wordt gekopieerd, ook de delen binnen je privacyzones in Allure. Controleer het begin en het einde voordat je een kopie openbaar maakt."
+    },
+    "homepageUrl": "https://allure.rocks",
+    "icons": {
+      "light": "icon.svg"
+    },
+    "providerCategories": {
+      "cycling": {
+        "labels": {
+          "en": "Cycling",
+          "fr": "Vélo",
+          "de": "Radfahren",
+          "es": "Ciclismo",
+          "nl": "Fietsen"
+        }
+      },
+      "cycling_electric": {
+        "labels": {
+          "en": "Electric cycling",
+          "fr": "Vélo électrique",
+          "de": "E-Bike",
+          "es": "Bicicleta eléctrica",
+          "nl": "Elektrisch fietsen"
+        }
+      },
+      "cycling_gravel": {
+        "labels": {
+          "en": "Gravel cycling",
+          "fr": "Gravel",
+          "de": "Gravel",
+          "es": "Gravel",
+          "nl": "Gravelfietsen"
+        }
+      },
+      "cycling_road": {
+        "labels": {
+          "en": "Road cycling",
+          "fr": "Vélo route",
+          "de": "Rennrad",
+          "es": "Ciclismo en carretera",
+          "nl": "Wielrennen"
+        }
+      },
+      "cycling_trekking": {
+        "labels": {
+          "en": "Trekking cycling",
+          "fr": "Vélo de randonnée",
+          "de": "Trekkingrad",
+          "es": "Cicloturismo",
+          "nl": "Toerfietsen"
+        }
+      },
+      "cycling_virtual": {
+        "labels": {
+          "en": "Virtual cycling",
+          "fr": "Vélo virtuel",
+          "de": "Virtuelles Radfahren",
+          "es": "Ciclismo virtual",
+          "nl": "Virtueel fietsen"
+        }
+      },
+      "mountain_biking": {
+        "labels": {
+          "en": "Mountain biking",
+          "fr": "VTT",
+          "de": "Mountainbiken",
+          "es": "Bicicleta de montaña",
+          "nl": "Mountainbiken"
+        }
+      },
+      "mountain_biking_electric": {
+        "labels": {
+          "en": "Mountain biking (Electric)",
+          "fr": "VTT électrique",
+          "de": "Mountainbiken (E-Bike)",
+          "es": "Bicicleta de montaña (eléctrica)",
+          "nl": "Mountainbiken (elektrisch)"
+        }
+      },
+      "running": {
+        "labels": {
+          "en": "Running",
+          "fr": "Course à pied",
+          "de": "Laufen",
+          "es": "Carrera a pie",
+          "nl": "Hardlopen"
+        }
+      },
+      "running_virtual": {
+        "labels": {
+          "en": "Virtual running",
+          "fr": "Course à pied (virtuelle)",
+          "de": "Virtuelles Laufen",
+          "es": "Carrera virtual",
+          "nl": "Virtueel hardlopen"
+        }
+      },
+      "trail": {
+        "labels": {
+          "en": "Trail running",
+          "fr": "Trail",
+          "de": "Traillauf",
+          "es": "Trail running",
+          "nl": "Traillopen"
+        }
+      },
+      "hiking": {
+        "labels": {
+          "en": "Hiking",
+          "fr": "Randonnée",
+          "de": "Wandern",
+          "es": "Senderismo",
+          "nl": "Bergwandelen"
+        }
+      },
+      "walking": {
+        "labels": {
+          "en": "Walking",
+          "fr": "Marche",
+          "de": "Gehen",
+          "es": "Caminata",
+          "nl": "Wandelen"
+        }
+      },
+      "snowshoes": {
+        "labels": {
+          "en": "Snowshoeing",
+          "fr": "Raquettes",
+          "de": "Schneeschuhwandern",
+          "es": "Raquetas de nieve",
+          "nl": "Sneeuwschoenwandelen"
+        }
+      },
+      "mountaineering": {
+        "labels": {
+          "en": "Mountaineering",
+          "fr": "Alpinisme",
+          "de": "Bergsteigen",
+          "es": "Alpinismo",
+          "nl": "Bergbeklimmen"
+        }
+      },
+      "skiing_alpine": {
+        "labels": {
+          "en": "Alpine skiing",
+          "fr": "Ski alpin",
+          "de": "Ski alpin",
+          "es": "Esquí alpino",
+          "nl": "Alpineskiën"
+        }
+      },
+      "skiing_cross_country": {
+        "labels": {
+          "en": "Cross-country skiing",
+          "fr": "Ski de fond",
+          "de": "Skilanglauf",
+          "es": "Esquí de fondo",
+          "nl": "Langlaufen"
+        }
+      },
+      "skiing_touring": {
+        "labels": {
+          "en": "Ski touring",
+          "fr": "Ski de randonnée",
+          "de": "Skitour",
+          "es": "Esquí de travesía",
+          "nl": "Toerskiën"
+        }
+      },
+      "snowboarding": {
+        "labels": {
+          "en": "Snowboarding",
+          "fr": "Snowboard",
+          "de": "Snowboarden",
+          "es": "Snowboard",
+          "nl": "Snowboarden"
+        }
+      },
+      "canoeing": {
+        "labels": {
+          "en": "Canoeing",
+          "fr": "Canoë",
+          "de": "Kanu",
+          "es": "Canoa",
+          "nl": "Kanoën"
+        }
+      },
+      "canoeing_whitewater": {
+        "labels": {
+          "en": "Whitewater canoeing",
+          "fr": "Canoë en eau vive",
+          "de": "Wildwasserkanu",
+          "es": "Canoa en aguas bravas",
+          "nl": "Wildwaterkanoën"
+        }
+      },
+      "kayaking": {
+        "labels": {
+          "en": "Kayaking",
+          "fr": "Kayak",
+          "de": "Kajak",
+          "es": "Kayak",
+          "nl": "Kajakken"
+        }
+      },
+      "kayaking_whitewater": {
+        "labels": {
+          "en": "Whitewater kayaking",
+          "fr": "Kayak en eau vive",
+          "de": "Wildwasserkajak",
+          "es": "Kayak en aguas bravas",
+          "nl": "Wildwaterkajakken"
+        }
+      },
+      "halfbike": {
+        "labels": {
+          "en": "Halfbike",
+          "fr": "Halfbike",
+          "de": "Halfbike",
+          "es": "Halfbike",
+          "nl": "Halfbike"
+        }
+      },
+      "inline_skating": {
+        "labels": {
+          "en": "Inline skating",
+          "fr": "Roller",
+          "de": "Inlineskaten",
+          "es": "Patinaje en línea",
+          "nl": "Inline-skaten"
+        }
+      },
+      "ice_skating": {
+        "labels": {
+          "en": "Ice skating",
+          "fr": "Patinage sur glace",
+          "de": "Eislaufen",
+          "es": "Patinaje sobre hielo",
+          "nl": "Schaatsen"
+        }
+      },
+      "open_water_swimming": {
+        "labels": {
+          "en": "Open-water swimming",
+          "fr": "Natation en eau libre",
+          "de": "Freiwasserschwimmen",
+          "es": "Natación en aguas abiertas",
+          "nl": "Openwaterzwemmen"
+        }
+      },
+      "swimrun": {
+        "labels": {
+          "en": "Swimrun",
+          "fr": "Swimrun",
+          "de": "Swimrun",
+          "es": "Swimrun",
+          "nl": "Swimrun"
+        }
+      },
+      "rowing": {
+        "labels": {
+          "en": "Rowing",
+          "fr": "Aviron",
+          "de": "Rudern",
+          "es": "Remo",
+          "nl": "Roeien"
+        }
+      },
+      "standup_paddleboarding": {
+        "labels": {
+          "en": "Stand-up paddleboarding",
+          "fr": "Stand-up paddle",
+          "de": "Stand-up-Paddling",
+          "es": "Paddle surf",
+          "nl": "Suppen"
+        }
+      },
+      "windsurfing": {
+        "labels": {
+          "en": "Windsurfing",
+          "fr": "Planche à voile",
+          "de": "Windsurfen",
+          "es": "Windsurf",
+          "nl": "Windsurfen"
+        }
+      },
+      "paragliding": {
+        "labels": {
+          "en": "Paragliding",
+          "fr": "Parapente",
+          "de": "Gleitschirmfliegen",
+          "es": "Parapente",
+          "nl": "Paragliden"
+        }
+      }
+    }
+  }
+}
