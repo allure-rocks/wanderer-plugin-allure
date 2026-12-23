@@ -30,6 +30,9 @@ func listRoutes(client *allureClient, input sdk.ListInput) (sdk.ListOutput, erro
 
 	items := make([]sdk.TrailSummary, 0, len(page.Data))
 	for _, route := range page.Data {
+		if isWandererSentRoute(route) {
+			continue
+		}
 		if route.ID == "" {
 			return sdk.ListOutput{}, fmt.Errorf("Allure returned a route without an id")
 		}
@@ -73,6 +76,9 @@ func getRouteDetail(client *allureClient, input sdk.DetailInput) (sdk.DetailOutp
 	if route.ID != id {
 		return sdk.DetailOutput{}, fmt.Errorf("Allure route id mismatch: requested %s, got %s", id, route.ID)
 	}
+	if isWandererSentRoute(route) {
+		return sdk.DetailOutput{}, &requestError{Code: "invalid_request", Message: "Allure route was sent from wanderer and is not imported"}
+	}
 	gpx, err := client.getGPX(allureRoutesPath + "/" + id + "/gpx")
 	if err != nil {
 		return sdk.DetailOutput{}, err
@@ -81,4 +87,8 @@ func getRouteDetail(client *allureClient, input sdk.DetailInput) (sdk.DetailOutp
 		return sdk.DetailOutput{}, fmt.Errorf("Allure returned an empty GPX track for route %s", id)
 	}
 	return sdk.DetailOutput{Item: newTrailImport(route, gpx)}, nil
+}
+
+func isWandererSentRoute(route allureRoute) bool {
+	return route.ImportKey != nil && strings.HasPrefix(*route.ImportKey, allureSentImportKeyPrefix)
 }

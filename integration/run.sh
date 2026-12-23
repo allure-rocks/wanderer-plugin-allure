@@ -9,6 +9,16 @@ COMPOSE_FILE=integration/compose.yaml
 SUPER_EMAIL=admin@example.test
 SUPER_PASSWORD=integration-superuser-password
 
+if [ "$MODE" = "send" ] && { [ -z "${WANDERER_DB_IMAGE:-}" ] || [ -z "${ALLURE_IMAGE:-}" ]; }; then
+  printf '%s\n' 'integration-send-test requires WANDERER_DB_IMAGE and ALLURE_IMAGE to be set to the unreleased images' >&2
+  exit 2
+fi
+
+NEXT_WANDERER=${NEXT_WANDERER:-0}
+if [ -n "${WANDERER_DB_IMAGE:-}" ]; then
+  NEXT_WANDERER=1
+fi
+
 compose() {
   docker compose --project-name wanderer-allure-it -f "$COMPOSE_FILE" "$@"
 }
@@ -42,6 +52,7 @@ run_driver() {
     -e SYNC_TIMEOUT="${SYNC_TIMEOUT:-600}" \
     -e WANDERER_URL=http://wanderer:8090 \
     -e ALLURE_URL=http://allure:3000 \
+    -e NEXT_WANDERER="$NEXT_WANDERER" \
     allure ruby /integration/test.rb
 }
 
@@ -58,8 +69,13 @@ case "$MODE" in
     export ROUTE_COUNT
     run_driver rate
     ;;
+  send)
+    ROUTE_COUNT=0
+    export ROUTE_COUNT
+    run_driver send
+    ;;
   *)
-    printf 'usage: %s [default|rate]\n' "$0" >&2
+    printf 'usage: %s [default|rate|send]\n' "$0" >&2
     exit 2
     ;;
 esac

@@ -28,7 +28,8 @@ module IntegrationAllure
       password: PASSWORD,
       password_confirmation: PASSWORD
     )
-    token, secret = ApiToken.issue!(user:, name: "integration-main", scopes: %w[read])
+    scopes = ENV.fetch("IT_SCOPES", "read").split(",")
+    token, secret = ApiToken.issue!(user:, name: "integration-main", scopes:)
     write_state(
       "allure_user_id" => user.id,
       "token" => { "id" => token.id, "secret" => secret, "scopes" => token.scopes },
@@ -130,6 +131,41 @@ module IntegrationAllure
     ApiToken.find(state.fetch("token").fetch("id")).revoke!(by: "owner")
     puts "Allure token revoked"
   end
+
+  def add_excluded
+    state = read_state
+    user = User.find(state.fetch("allure_user_id"))
+    course = course_for(999)
+    result = Segments::PlannedRouteImporter.new(
+      user:, course:, import_key: "wanderer:previously-sent"
+    ).call
+    raise "excluded route was refused: #{result.segment.errors.full_messages.join(', ')}" unless result.success?
+
+    state["excluded_routes"] ||= []
+    state["excluded_routes"] << result.segment.to_param
+    write_state(state)
+    puts "Allure route with a wanderer key ready"
+  end
+
+  def delete_route
+    segment = Segment.find_by_short_id!(ENV.fetch("IT_ROUTE_ID"))
+    segment.destroy!
+    puts "Allure route deleted"
+  end
+
+  def route_facts
+    state = read_state
+    segment = Segment.find_by_short_id!(ENV.fetch("IT_ROUTE_ID"))
+    state["route_facts"] ||= {}
+    state["route_facts"][segment.to_param] = {
+      "name" => segment.name,
+      "import_key" => segment.import_key,
+      "visibility" => segment.visibility,
+      "coordinates" => segment.geom.points.map { |point| [point.x, point.y] }
+    }
+    write_state(state)
+    puts "Allure route facts recorded"
+  end
 end
 
 case ENV.fetch("IT_ACTION")
@@ -137,5 +173,8 @@ when "setup" then IntegrationAllure.setup
 when "add" then IntegrationAllure.add(ENV["IT_TOTAL"]&.to_i)
 when "issue" then IntegrationAllure.issue
 when "revoke" then IntegrationAllure.revoke
+when "add-excluded" then IntegrationAllure.add_excluded
+when "delete-route" then IntegrationAllure.delete_route
+when "route-facts" then IntegrationAllure.route_facts
 else raise "unknown Allure integration action"
 end

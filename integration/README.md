@@ -16,6 +16,29 @@ migrations. The separate rate measurement is:
 make integration-rate-test
 ```
 
+Sending has a separate opt-in test because it needs unreleased versions of both
+applications. Until both releases are out, build the images from source: the
+`db` directory of wanderer at the merge commit of open-wanderer/wanderer#1645,
+and the branch of allure-rocks/allure#87 with `docker build --target app`.
+Once those releases exist, their published tags are enough.
+
+```sh
+WANDERER_DB_IMAGE=wanderer-db:next \
+ALLURE_IMAGE=allure:next \
+make integration-send-test
+```
+
+Both image variables are required. `ALLURE_PLATFORM` defaults to `linux/amd64`
+and can be overridden. The same variables work with `make integration-test` for
+next-version imports; the released-host send refusal is skipped when the
+wanderer image is overridden because the dedicated send test covers it.
+
+Remove the local images when finished:
+
+```sh
+docker image rm wanderer-db:next allure:next
+```
+
 Docker, Make and a POSIX shell are the only host prerequisites. Ruby, Rails and
 HTTP clients run inside disposable containers. Coordinates are generated, all
 credentials are throwaway, and API secrets are written only to a disposable

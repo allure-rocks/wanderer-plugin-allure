@@ -3,9 +3,10 @@ package main
 import "github.com/open-wanderer/wanderer/plugins/sdk"
 
 const (
-	allureConnector   = "allure"
-	allureAuthContext = "allure_bearer"
-	allureRoutesPath  = "/api/rest/v1/routes"
+	allureConnector           = "allure"
+	allureAuthContext         = "allure_bearer"
+	allureRoutesPath          = "/api/rest/v1/routes"
+	allureSentImportKeyPrefix = "wanderer:"
 
 	allureJSONMaxBytes    int64 = 4 * 1024 * 1024
 	allureGPXMaxBytes     int64 = 16 * 1024 * 1024
