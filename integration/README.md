@@ -50,6 +50,14 @@ docker compose --project-name wanderer-allure-it \
   -f integration/compose.yaml --profile browser down --volumes --remove-orphans
 ```
 
+`PLUGIN_BUNDLE` selects the plugin directory mounted into wanderer and defaults
+to `../dist/allure`. Set it to an extracted `allure/` directory to test the
+packaged archive rather than a fresh build:
+
+```sh
+PLUGIN_BUNDLE=/path/to/extracted/allure make integration-test
+```
+
 Image references can be overridden without editing the harness:
 `ALLURE_IMAGE`, `WANDERER_DB_IMAGE`, `WANDERER_WEB_IMAGE`, `MEILISEARCH_IMAGE`
 and `POSTGIS_IMAGE`. Host ports can be changed with `ALLURE_IT_ALLURE_PORT`,

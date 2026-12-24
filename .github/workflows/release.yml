@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Draft GitHub release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Resolve modules
+        run: make tidy
+      - name: Check module files are current
+        run: git diff --exit-code -- go.mod go.sum
+      - name: Test
+        run: make test
+      - name: Vet
+        run: make vet
+      - name: Check tag and CHANGELOG version
+        run: script/release-check
+      - name: Build the package
+        run: make package
+      - name: Extract the release notes
+        run: script/release-notes > release-notes.md
+      - name: Create the draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --draft \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file release-notes.md \
+            dist/wanderer-plugin-allure.tar.gz \
+            dist/SHA256SUMS

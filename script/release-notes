@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+
+: "${GITHUB_REF_NAME:?GITHUB_REF_NAME is required}"
+version=${GITHUB_REF_NAME#v}
+
+if ! awk -v version="$version" '
+  $0 ~ "^## \\[" version "\\]" { found = 1; next }
+  found && /^## \[/ { exit }
+  found { print }
+  END { if (!found) exit 1 }
+' CHANGELOG.md; then
+  printf 'CHANGELOG.md has no section for version %s.\n' "$version" >&2
+  exit 1
+fi

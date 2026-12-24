@@ -6,10 +6,27 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-24
+
+First release: copy your planned routes from Allure into wanderer. It needs
+wanderer 0.21.2 and Allure 0.10.7 or later.
+
 ### Added
 
-- Import Allure planned routes as private wanderer trails, with cursor
-  pagination, timestamp-less GPX, course metrics, sport category mapping and
-  structured provider errors. Active and inactive Allure routes are included;
-  activities, updates and deletions are not synchronized in this version.
-- Add a real-instance integration harness for Allure and wanderer.
+- Routes saved in Allure become private wanderer trails, with their track, name,
+  description, distance, elevation and sport category. New routes arrive with
+  each automatic sync.
+- Category mapping for 32 sports, with labels in English, French, German,
+  Spanish and Dutch.
+- Each member connects with their own Allure API token, which only needs the
+  permission to read.
+
+### Known limits
+
+- Activities are never copied. A route changed or deleted in Allure is not
+  updated in wanderer.
+- Members cannot enter the address of the Allure server: an administrator sets
+  it in the PocketBase dashboard.
+- The first sync of a library of more than about 150 routes can take several
+  runs, because Allure limits the number of requests per minute.
+- Sending trails from wanderer to Allure is not available yet.

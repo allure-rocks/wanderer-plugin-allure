@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+: "${GITHUB_REF_NAME:?GITHUB_REF_NAME is required}"
+version=$(sed -n 's/^  "version": "\([^"]*\)".*$/\1/p' plugin.json | head -n 1)
+expected="v$version"
+
+if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+  printf 'Tag %s does not match plugin.json version %s (expected %s).\n' \
+    "$GITHUB_REF_NAME" "$version" "$expected" >&2
+  exit 1
+fi
+
+if ! awk -v version="$version" '
+  $0 ~ "^## \\[" version "\\]" { found = 1 }
+  END { exit(found ? 0 : 1) }
+' CHANGELOG.md; then
+  printf 'CHANGELOG.md has no section for version %s.\n' "$version" >&2
+  exit 1
+fi
+
+printf 'Tag %s matches plugin.json and CHANGELOG.md.\n' "$GITHUB_REF_NAME"

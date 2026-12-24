@@ -72,48 +72,70 @@ cp assets/icon.svg dist/allure/icon.svg
 tinygo build -target=wasi -scheduler=none -no-debug -o dist/allure/plugin.wasm .
 ```
 
-## Install and configure once as administrator
+## Install
 
-1. Copy the generated bundle into wanderer's plugin directory and restart the
-   backend:
+### Download and install a release
 
-   ```text
-   data/plugins/allure/plugin.json
-   data/plugins/allure/plugin.wasm
-   data/plugins/allure/icon.svg
+1. Download [`wanderer-plugin-allure.tar.gz`](https://github.com/allure-rocks/wanderer-plugin-allure/releases/latest/download/wanderer-plugin-allure.tar.gz)
+   and [`SHA256SUMS`](https://github.com/allure-rocks/wanderer-plugin-allure/releases/latest/download/SHA256SUMS)
+   from the latest release.
+2. In the download directory, verify the archive with GNU
+   `sha256sum -c SHA256SUMS`, or with macOS `shasum -a 256 -c SHA256SUMS`.
+3. Extract it below wanderer's plugin directory:
+
+   ```sh
+   tar -xzf wanderer-plugin-allure.tar.gz -C data/plugins
    ```
 
-   For Docker deployments, mount that directory at `/data/plugins`. Plugins are
-   discovered at startup and at the start of each sync job.
+   This creates `data/plugins/allure/` containing exactly `plugin.json`,
+   `plugin.wasm` and `icon.svg`.
+4. Restart the backend. For Docker deployments, mount that directory at
+   `/data/plugins`. Plugins are discovered at startup and at the start of each
+   sync job.
 
-2. In the **PocketBase dashboard as a superuser**, open the Allure record in
-   `installed_plugins` and add the connector below to its existing `config`
-   JSON. This collection is administrator-only; ordinary users do not have a
-   field for it in wanderer's web settings.
+### Build from source instead
 
-   ```json
-   {
-     "host": {
-       "connectors": {
-         "allure": {
-           "baseURL": "https://allure.example",
-           "allowPrivate": false
-         }
-       }
-     }
-   }
-   ```
+Run `make build`, then copy the generated bundle into wanderer's plugin
+directory and restart the backend:
 
-   `baseURL` is the **root URL of Allure**, without `/api/rest/v1`; the plugin
-   adds the versioned paths itself. Merge this fragment into the existing
-   `host` object rather than discarding its category mapping and other defaults.
-   Any explicit port is accepted. A private Docker address such as
-   `http://allure:3000` needs `"allowPrivate": true` only on a trusted private
-   network. A missing `allowPrivate` means `false`.
+```text
+data/plugins/allure/plugin.json
+data/plugins/allure/plugin.wasm
+data/plugins/allure/icon.svg
+```
 
-   TLS uses the system roots when `tls` is absent. An administrator can instead
-   configure `tls.mode: "customCA"` and a CA bundle through the connector
-   configuration. The plugin never disables certificate verification.
+For Docker deployments, mount that directory at `/data/plugins`.
+
+### Configure the Allure address
+
+In the **PocketBase dashboard as a superuser**, open the Allure record in
+`installed_plugins` and add the connector below to its existing `config` JSON.
+This collection is administrator-only; ordinary users do not have a field for
+it in wanderer's web settings.
+
+```json
+{
+  "host": {
+    "connectors": {
+      "allure": {
+        "baseURL": "https://allure.example",
+        "allowPrivate": false
+      }
+    }
+  }
+}
+```
+
+`baseURL` is the **root URL of Allure**, without `/api/rest/v1`; the plugin adds
+the versioned paths itself. Merge this fragment into the existing `host` object
+rather than discarding its category mapping and other defaults. Any explicit
+port is accepted. A private Docker address such as `http://allure:3000` needs
+`"allowPrivate": true` only on a trusted private network. A missing
+`allowPrivate` means `false`.
+
+TLS uses the system roots when `tls` is absent. An administrator can instead
+configure `tls.mode: "customCA"` and a CA bundle through the connector
+configuration. The plugin never disables certificate verification.
 
 The manifest deliberately ships **no** `hostConfig.connectors` address. This
 allows a user to save settings before the administrator configures Allure
