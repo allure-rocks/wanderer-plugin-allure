@@ -98,7 +98,7 @@ services:
         condition: service_healthy
     volumes:
       - wanderer-data:/pb_data
-      - ../dist/allure:/data/plugins/allure:ro
+      - ${PLUGIN_BUNDLE:-../dist/allure}:/data/plugins/allure:ro
     ports:
       - "127.0.0.1:${ALLURE_IT_WANDERER_PORT:-18090}:8090"
     healthcheck:

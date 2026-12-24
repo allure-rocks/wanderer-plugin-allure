@@ -22,6 +22,18 @@ Keep generated `dist/` output out of Git. Update the README, changelog,
 integration expectations and fixtures when the provider contract or its
 limitations change.
 
+## Releasing
+
+1. Change `version` in `plugin.json` and add the matching section to
+   `CHANGELOG.md` in the release pull request.
+2. After the pull request merges, push the matching `v*` tag. The release
+   workflow checks both versions, runs the tests and creates a **draft** release
+   with `wanderer-plugin-allure.tar.gz` and `SHA256SUMS` attached.
+3. Download the draft attachments, verify the checksum and extract the archive.
+   Run `PLUGIN_BUNDLE=/path/to/extracted/allure make integration-test` against
+   those extracted files.
+4. Publish the draft release only after the attached archive passes that test.
+
 ## Developer Certificate of Origin
 
 Every commit, including amendments and dependency-only changes, must carry a
