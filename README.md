@@ -1,40 +1,40 @@
 # wanderer plugin for Allure
 
-A TinyGo/Extism plugin that imports planned routes from a self-hosted
-[Allure](https://allure.rocks) instance into [wanderer](https://wanderer.to).
+A TinyGo/Extism plugin that exchanges planned routes between a self-hosted
+[Allure](https://allure.rocks) instance and [wanderer](https://wanderer.to).
 
 ## Scope and requirements
 
-- **Allure 0.10.7 or later**, the first release with the `/api/rest/v1/routes`
-  API, and **wanderer 0.21.2**.
+- **Import** requires **Allure 0.10.7 or later** and **wanderer 0.21.2**. These
+  released versions remain supported.
+- **Sending** requires the first wanderer release after 0.21.2 that includes
+  open-wanderer/wanderer#1645, and the first Allure release after 0.11.0 that
+  includes allure-rocks/allure#87. **Neither release is out yet**.
 - Planned routes become private wanderer trails with their GPX, name,
-  description, distance, elevation and sport category.
-- Both active and inactive Allure routes are imported. Allure's `active` flag
-  controls workout matching there; it is not synchronized, and every imported
-  trail is planned rather than completed.
+  description, distance, elevation and sport category. Both active and inactive
+  Allure routes are imported; `active` is not synchronized.
 - Cursor pagination follows `next_cursor`. Existing `allure` / route-id
-  references are deduplicated by wanderer, so later runs can add new routes
-  without importing the others again.
+  references are deduplicated by wanderer. Routes whose `import_key` starts with
+  `wanderer:` are excluded so a sent trail is not imported back.
+- Sending creates a private Allure route keyed by `wanderer:<trailId>`. Replaying
+  an unchanged trail creates nothing; an edited track is refused until its route
+  is deleted in Allure.
 - Activities, updates, deletions and summit logs are not synchronized. An
   existing wanderer trail is not updated when its Allure route changes.
-
-Sending trails to Allure is **not available yet**. The additive wanderer host
-change needed to pass `trailId` to `prepare_trail_send_v1` is merged but has not
-been released; this plugin intentionally targets the wanderer 0.21.2 SDK and
-does not enable sending.
 
 ## Privacy
 
 Allure's owner-token GPX export contains the **complete track**, without
-applying privacy zones. Imported trails are explicitly marked `private` and the
-manifest keeps `privacy: original` and auto-merge disabled by default. Do not
-make those trails public if the track starts at your home or contains another
-sensitive place.
+applying privacy zones. Imported trails and routes sent to Allure are explicitly
+marked `private`, and the manifest keeps `privacy: original` and auto-merge
+disabled by default. Routes and trails are copied in full, including parts inside
+Allure privacy zones. Do not make those copies public if the track starts at your
+home or contains another sensitive place.
 
 The API token is a secret. The manifest restricts connector requests to
 `/api/rest/v1/routes`, but anyone who steals the token may be able to use its
-Allure scopes elsewhere. Import needs only the `read` scope; write access is not
-required or requested.
+Allure scopes elsewhere. Import needs the `read` scope; sending also needs the
+`import` scope. Write access is not required.
 
 ## Build and test
 
@@ -44,9 +44,11 @@ contains Go and TinyGo.
 
 ```sh
 make tidy test vet build  # modules, simulated-response unit tests, vet, WASM
-make integration-test     # real Allure + wanderer
+make package               # reproducible archive and SHA256SUMS
+make integration-test      # real Allure + wanderer
 make integration-rate-test # rate-limit behavior
-make check-signoff        # DCO trailers on every commit in scope
+make integration-send-test # sending; requires both unreleased image variables
+make check-signoff         # DCO trailers on every commit in scope
 ```
 
 See [integration/README.md](integration/README.md) for the real-instance
@@ -56,10 +58,10 @@ overrides.
 The container runs as the host user and keeps the Go module and build caches in
 `.cache/` in the checkout. The cache is reused between runs, is ignored by Git
 and is not included in `dist/allure`. `dist/` is generated and ignored by Git.
-`go.mod` pins the wanderer SDK
-to `v0.1.1-0.20261024143509-a241d1b391e2`, and `plugin.json` pins its schema to
-the same wanderer commit (`a241d1b391e2ea388762e3bf617244afb7b892c3`). Do not
-change that SDK version incidentally: it matches wanderer 0.21.2 on purpose.
+`go.mod` pins the wanderer SDK to
+`v0.1.1-0.20261220080608-c41f46f2dc4e`, and `plugin.json` pins its schema to the
+same commit (`c41f46f2dc4ed5ac92618bc469cd431b9233992d`). This adds `trailId` for
+sending; the import path remains compatible with wanderer 0.21.2.
 
 With Go 1.25 and TinyGo installed directly, the equivalent build commands are:
 
@@ -143,8 +145,9 @@ without freezing a localhost default into the user's instance.
 
 ## Configure each user
 
-1. In Allure, create an API token with only the **Read my workouts** permission
-   (the `read` scope), and copy its secret once.
+1. In Allure, create an API token with the **Read my workouts** permission (the
+   `read` scope). To send trails too, also tick **Import files** (the `import`
+   scope), then copy the secret once. Import alone needs only `read`.
 2. In wanderer, open the Allure plugin's settings and set the bearer secret
    field `token`. In 0.21.2 this window shows the token, category mapping and
    merge settings; it has **no Allure address field**. Planned import is
@@ -174,16 +177,58 @@ with an empty `last_error`.
 
 ### If the administrator changes the address later
 
-The `installed_plugins` value is a default. Saving an instance copies the merged
-configuration into `plugin_instances.config`, and that copy wins on later syncs.
-Changing only the administrator's record therefore does not replace an address
+With wanderer 0.21.2, `installed_plugins` is a default. Saving an instance copies
+the merged configuration into `plugin_instances.config`, and that copy wins on
+later syncs. Changing only the administrator's record does not replace an address
 already copied into an instance; an instance with no copied `host.connectors`
-value inherits the current administrator value.
+value inherits the current administrator value. Edit or clear
+`host.connectors.allure` in each affected `plugin_instances` record in the
+PocketBase dashboard, then run `plugin-sync`. The web settings window has no
+connector field and submits the existing host configuration.
 
-After a change, edit or clear `host.connectors.allure` in each affected
-`plugin_instances` record in the PocketBase dashboard, then run `plugin-sync`.
-The web settings window has no connector field and submits the existing host
-configuration. Existing trails and external references are not rewritten.
+With later wanderer versions, connectors belong only to the administrator. They
+are never copied into an instance, and older copies are ignored. The
+administrator's new address therefore applies to every instance at the next sync;
+no per-instance edit is needed.
+
+Existing trails and external references are not rewritten by an address change.
+
+## Send a trail
+
+Sending needs the unreleased wanderer and Allure versions listed above. On
+wanderer 0.21.2, import still works, but sending always fails and creates no route.
+
+On a supported pair:
+
+1. Open the trail's menu, choose **Send to...**, then **Allure**. It becomes a
+   private route there. The trail name is sent in the query, so a different name
+   or no name inside the GPX does not replace it.
+2. The route key is `wanderer:<trailId>`, without the plugin instance ID. Sending
+   the same unchanged trail again returns the existing route and creates nothing.
+3. If the track changes, Allure refuses the reused key with `geometry_changed`.
+   Delete that route in Allure before sending the edited trail again.
+
+Allure accepts one GPX line of at most **20 000 points** and **5 MB** (5 MiB).
+Touching parts whose ends are at most **10 metres** apart are joined; a larger
+real gap is refused. The plugin does not second-guess Allure's track validation.
+Names are optional, trimmed and limited to 120 characters.
+
+Wanderer stores no link after sending. Routes whose keys start with `wanderer:`
+are excluded from later imports, preventing an immediate copy back. Sending a
+trail that originally came from Allure **can create a second route in Allure**.
+
+Members see only **"Error sending trail"**, whatever the reason. Likely causes
+and fixes are:
+
+| Reason | What to do |
+| --- | --- |
+| wanderer is 0.21.2 or otherwise omits `trailId` | Upgrade to the first wanderer release after 0.21.2 that includes open-wanderer/wanderer#1645. |
+| The token lacks `import` | In Allure, tick **Import files** as well as **Read my workouts**, then replace the token. |
+| The trail has no GPX | Export or recreate the trail with a valid GPX track. |
+| Parts have a real gap over 10 metres | Join only touching parts, or correct the track before sending. |
+| The track has over 20 000 points or the file is over 5 MB | Simplify the track or reduce the GPX file. |
+| The trail was edited after sending | Delete its route in Allure, then send it again. |
+| The connector, hostname or token is rejected | `last_error` is written by a sync, not by a failed send. An administrator should run `plugin-sync`, then read it in PocketBase and check the address, Allure `ALLOWED_HOSTS` and token. |
 
 ## Categories
 
@@ -236,9 +281,9 @@ address is the most likely first-time configuration error.
 | --- | --- | --- |
 | `Allure rejected the API token or its scopes: The API token is unknown, revoked or expired.` | The token is invalid, revoked or expired. | Issue a new `read` token in Allure and replace the instance's `token`. |
 | `Allure rejected the API token or its scopes: This operation needs the read scope.` | The token lacks the `read` scope. | Issue a token with `read` scope and replace the instance's `token`. |
-| `provider_unavailable: connector "allure" is not configured` | No Allure address is configured; this is common on the first sync. | Set `baseURL` in `installed_plugins`, and edit or clear any copied connector in the affected instance. |
-| `provider_unavailable: Get "http://allure:3000/api/rest/v1/routes?limit=50": connector host resolved outside allowed IP policy` | The Allure address is private and `allowPrivate` is false or missing. | Use a public address, or set `allowPrivate: true` for a trusted private network in both the administrator and affected instance configuration. |
-| `Allure returned HTTP 403 without a problem document; check the connector baseURL and Allure allowed hosts (ALLOWED_HOSTS)` | The URL is not Allure, or Allure refuses the hostname. | Correct the root URL and add its hostname to Allure's `ALLOWED_HOSTS`; update the affected instance. |
+| `provider_unavailable: connector "allure" is not configured` | No Allure address is configured; this is common on the first sync. | Set `baseURL` in `installed_plugins`. With 0.21.2 only, also edit or clear any copied connector in the affected instance. |
+| `provider_unavailable: Get "http://allure:3000/api/rest/v1/routes?limit=50": connector host resolved outside allowed IP policy` | The Allure address is private and `allowPrivate` is false or missing. | Use a public address, or set `allowPrivate: true` for a trusted private network in `installed_plugins`. With 0.21.2 only, also update the affected instance copy. |
+| `Allure returned HTTP 403 without a problem document; check the connector baseURL and Allure allowed hosts (ALLOWED_HOSTS)` | The URL is not Allure, or Allure refuses the hostname. | Correct the root URL and add its hostname to Allure's `ALLOWED_HOSTS`. With 0.21.2 only, also update the affected instance copy. |
 | `provider_unavailable: Get "http://allure:3000/api/rest/v1/routes?limit=50": failed to resolve connector host: lookup allure on 127.0.0.11:53: no such host` | Allure is stopped, its hostname does not resolve, or the network is unreachable. | Start Allure and check its address, DNS and network connectivity before running `plugin-sync` again. |
 | `Wait for the Retry-After delay before sending more requests.` (`code: rate_limited`) | The token exceeded Allure's 300-request-per-minute limit. | Wait for `retry_not_before`, then run `plugin-sync` again; subsequent syncs import the remaining routes. |
 

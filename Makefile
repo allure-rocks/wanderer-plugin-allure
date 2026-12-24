@@ -15,7 +15,7 @@ DOCKER_RUN = mkdir -p $(CACHE_DIR)/home $(CACHE_DIR)/gomod $(CACHE_DIR)/go-build
 	-e GOFLAGS=-modcacherw \
 	$(IMAGE)
 
-.PHONY: tidy test vet manifest build package integration-test integration-rate-test check-signoff clean
+.PHONY: tidy test vet manifest build package integration-test integration-rate-test integration-send-test check-signoff clean
 
 tidy:
 	$(DOCKER_RUN) go mod tidy
@@ -48,6 +48,14 @@ integration-test: build
 
 integration-rate-test: build
 	sh integration/run.sh rate
+
+integration-send-test:
+	@if [ -z "$(WANDERER_DB_IMAGE)" ] || [ -z "$(ALLURE_IMAGE)" ]; then \
+		printf '%s\n' 'integration-send-test requires WANDERER_DB_IMAGE and ALLURE_IMAGE to be set to the unreleased images' >&2; \
+		exit 2; \
+	fi
+	$(MAKE) build
+	sh integration/run.sh send
 
 check-signoff:
 	sh script/check-signoff

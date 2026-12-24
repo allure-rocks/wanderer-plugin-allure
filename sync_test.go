@@ -144,6 +144,41 @@ func TestAllureResponseErrorExplainsForbiddenWithoutProblemDocument(t *testing.T
 	}
 }
 
+func TestListRoutesSkipsWandererSentRoutes(t *testing.T) {
+	body := []byte(`{"data":[
+		{"id":"2222222222222222222222","name":"Sent","import_key":"wanderer:trail123"},
+		{"id":"3333333333333333333333","name":"Keep","import_key":"another-provider"}
+	],"next_cursor":null}`)
+	var requests []sdk.HostRequestSpec
+	client := clientWithResponses(t, &requests, fakeResponse{status: 200, body: body})
+
+	output, err := listRoutes(client, sdk.ListInput{Limits: sdk.SyncLimits{MaxItems: 50}})
+	if err != nil {
+		t.Fatalf("listRoutes: %v", err)
+	}
+	if len(output.Items) != 1 || output.Items[0].Source.ExternalID != "3333333333333333333333" {
+		t.Fatalf("sent route was not filtered: %#v", output.Items)
+	}
+}
+
+func TestGetRouteDetailRefusesWandererSentRouteBeforeGPX(t *testing.T) {
+	detail := readFixture(t, "route-detail.json")
+	detail = []byte(strings.Replace(string(detail), "planned-route-1", "wanderer:trail123", 1))
+	var requests []sdk.HostRequestSpec
+	client := clientWithResponses(t, &requests, fakeResponse{status: 200, body: detail})
+
+	_, err := getRouteDetail(client, sdk.DetailInput{Summary: sdk.TrailSummary{
+		Source: sdk.TrailImportSource{ExternalID: strings.Repeat("2", 22)},
+	}})
+	var requestErr *requestError
+	if !errors.As(err, &requestErr) || requestErr.Code != "invalid_request" || !strings.Contains(requestErr.Message, "wanderer") {
+		t.Fatalf("expected sent-route refusal, got %v", err)
+	}
+	if len(requests) != 1 {
+		t.Fatalf("GPX was downloaded for a sent route: %#v", requests)
+	}
+}
+
 func TestErrorMessageIsBounded(t *testing.T) {
 	err := allureResponseError(sdk.HostResponse{Status: 500}, []byte(strings.Repeat("x", 1_000)))
 	if len([]rune(err.Error())) > maxErrorMessageLength {

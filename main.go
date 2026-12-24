@@ -3,6 +3,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 
 	"github.com/extism/go-pdk"
@@ -43,16 +44,56 @@ func getRouteDetailV1() int32 {
 	return 0
 }
 
+//export prepare_trail_send_v1
+func prepareTrailSendV1() int32 {
+	var input sdk.TrailSendInput
+	if err := pdk.InputJSON(&input); err != nil {
+		return failSend("invalid_request", "invalid prepare_trail_send input: "+err.Error())
+	}
+	plan, err := prepareTrailSend(input)
+	if err != nil {
+		return failSendError(err)
+	}
+	if err := pdk.OutputJSON(plan); err != nil {
+		return failSend("internal_error", err.Error())
+	}
+	return 0
+}
+
+func failSendError(err error) int32 {
+	return writeSendPluginError(pluginErrorFromError(err))
+}
+
+func failSend(code string, message string) int32 {
+	return writeSendPluginError(pluginError{Code: code, Message: message})
+}
+
+// The send plan has no error field on the host side. Unlike the import
+// exports, this export must return its reason through the PDK error string.
+func writeSendPluginError(pluginErr pluginError) int32 {
+	data, err := json.Marshal(pluginErr)
+	if err != nil {
+		pdk.SetErrorString(pluginErr.Message)
+		return 1
+	}
+	pdk.SetErrorString(string(data))
+	return 1
+}
+
 func failError(err error) int32 {
+	return writePluginError(pluginErrorFromError(err))
+}
+
+func pluginErrorFromError(err error) pluginError {
 	var requestErr *requestError
 	if errors.As(err, &requestErr) {
-		return writePluginError(pluginError{
+		return pluginError{
 			Code:              requestErr.Code,
 			Message:           requestErr.Error(),
 			RetryAfterSeconds: requestErr.RetryAfterSeconds,
-		})
+		}
 	}
-	return fail("provider_unavailable", err.Error())
+	return pluginError{Code: "provider_unavailable", Message: err.Error()}
 }
 
 func fail(code string, message string) int32 {

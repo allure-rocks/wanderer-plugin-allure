@@ -38,7 +38,7 @@ class IntegrationTest
     raise "ASSERTION FAILED: #{message}" unless condition
   end
 
-  def request(method, base, path, token: nil, payload: nil, headers: {})
+  def request(method, base, path, token: nil, payload: nil, headers: {}, body: nil)
     uri = URI.join(base, path)
     http = Net::HTTP.new(uri.host, uri.port, nil)
     http.open_timeout = 15
@@ -47,6 +47,9 @@ class IntegrationTest
     req = klass.new(uri)
     req["Authorization"] = "Bearer #{token}" if token
     headers.each { |name, value| req[name] = value }
+    unless body.nil?
+      req.body = body
+    end
     unless payload.nil?
       req["Content-Type"] = "application/json"
       req.body = JSON.generate(payload)
@@ -71,9 +74,10 @@ class IntegrationTest
     end
   end
 
-  def run_allure(action, total: nil)
+  def run_allure(action, total: nil, route_id: nil)
     env = { "IT_ACTION" => action, "ROUTE_COUNT" => ENV.fetch("ROUTE_COUNT", "55") }
     env["IT_TOTAL"] = total.to_s if total
+    env["IT_ROUTE_ID"] = route_id if route_id
     env["IT_SCOPES"] = @pending_scopes if @pending_scopes
     success = system(env, "bin/rails", "runner", "/integration/allure_runner.rb")
     raise "Allure runner #{action} failed" unless success
@@ -343,6 +347,9 @@ class IntegrationTest
     assert(denied["code"] == "insufficient_scope", "read-only token unexpectedly gained write access")
     puts "VERIFIED read-only token and one-route incremental sync"
 
+    verify_sent_route_not_reimported
+    verify_send_refused_on_released_host
+
     update_token("allure_pat_#{'x' * 43}")
     wrong = trigger_sync("WRONG TOKEN")
     assert_failure(wrong, "unauthorized", status: "needs_reauth", includes: ["token"])
@@ -405,15 +412,22 @@ class IntegrationTest
 
     set_admin_connector(REJECTED_URL, allow_private: true)
     probe = trigger_sync("ADMIN ADDRESS CHANGE WITHOUT USER SAVE")
-    assert_success(probe) # The existing instance must keep its copied address.
-    @state["admin_change_without_save"] = "existing instance kept its copied address"
-    puts "ADMIN_ADDRESS_CHANGE #{@state['admin_change_without_save']}"
-    set_instance_connector(REJECTED_URL, allow_private: true)
-    rejected = trigger_sync("ALLURE REFUSES HOSTNAME")
-    assert_failure(rejected, "provider_unavailable", includes: ["allowed hosts"])
+    if ENV["NEXT_WANDERER"] == "1"
+      @state["admin_change_without_save"] = "administrator address applied immediately"
+      puts "ADMIN_ADDRESS_CHANGE #{@state['admin_change_without_save']}"
+      rejected = probe
+      assert_failure(rejected, "provider_unavailable", status: "unavailable", includes: ["allowed hosts"])
+    else
+      assert_success(probe) # wanderer 0.21.2 keeps the instance's copied address.
+      @state["admin_change_without_save"] = "existing instance kept its copied address"
+      puts "ADMIN_ADDRESS_CHANGE #{@state['admin_change_without_save']}"
+      set_instance_connector(REJECTED_URL, allow_private: true)
+      rejected = trigger_sync("ALLURE REFUSES HOSTNAME")
+      assert_failure(rejected, "provider_unavailable", status: "unavailable", includes: ["allowed hosts"])
+    end
 
     set_admin_connector(GOOD_URL, allow_private: true)
-    set_instance_connector(GOOD_URL, allow_private: true)
+    set_instance_connector(GOOD_URL, allow_private: true) unless ENV["NEXT_WANDERER"] == "1"
     recovered = trigger_sync("RECOVERY HOSTNAME")
     assert_success(recovered)
     assert_counts
@@ -458,11 +472,14 @@ class IntegrationTest
   end
 end
 
+require_relative "send"
+
 test = IntegrationTest.new
 case ENV.fetch("IT_PHASE", "main")
 when "main" then test.main
 when "stopped" then test.stopped
 when "after-stop" then test.after_stop
 when "rate" then test.rate
+when "send" then test.send_trails
 else raise "unknown integration phase"
 end

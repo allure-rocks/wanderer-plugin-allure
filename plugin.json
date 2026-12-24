@@ -1,10 +1,10 @@
 {
-  "$schema": "https://raw.githubusercontent.com/open-wanderer/wanderer/a241d1b391e2ea388762e3bf617244afb7b892c3/plugins/schema/plugin.schema.json",
+  "$schema": "https://raw.githubusercontent.com/open-wanderer/wanderer/c41f46f2dc4ed5ac92618bc469cd431b9233992d/plugins/schema/plugin.schema.json",
   "manifestVersion": "1.0",
   "id": "allure",
   "type": "trails",
   "name": "Allure",
-  "description": "Copies your saved Allure routes into wanderer.",
+  "description": "Exchanges your routes between Allure and wanderer.",
   "version": "0.1.0",
   "runtime": {
     "type": "wasm",
@@ -20,6 +20,11 @@
       "name": "get_route_detail",
       "version": "v1",
       "export": "get_route_detail_v1"
+    },
+    {
+      "name": "prepare_trail_send",
+      "version": "v1",
+      "export": "prepare_trail_send_v1"
     }
   ],
   "auth": {
@@ -55,6 +60,12 @@
       "contentTypes": [
         "application/json",
         "application/gpx+xml"
+      ]
+    },
+    "uploads": {
+      "maxBytes": 5250000,
+      "contentTypes": [
+        "multipart/form-data"
       ]
     }
   },
@@ -104,18 +115,18 @@
   "metadata": {
     "displayName": "Allure",
     "descriptions": {
-      "en": "Copies your saved Allure routes into wanderer.",
-      "fr": "Copie vos itinéraires Allure dans wanderer.",
-      "de": "Kopiert deine gespeicherten Allure-Routen nach wanderer.",
-      "es": "Copia tus rutas guardadas de Allure en wanderer.",
-      "nl": "Kopieert je opgeslagen Allure-routes naar wanderer."
+      "en": "Exchanges your routes between Allure and wanderer.",
+      "fr": "Échange vos itinéraires entre Allure et wanderer.",
+      "de": "Tauscht deine Routen zwischen Allure und wanderer aus.",
+      "es": "Intercambia tus rutas entre Allure y wanderer.",
+      "nl": "Wisselt je routes uit tussen Allure en wanderer."
     },
     "information": {
-      "en": "Copies the routes you saved in Allure into wanderer. They arrive as private trails, and new ones follow with each automatic sync. If you later change or delete a route in Allure, its copy in wanderer does not change. Your activities are never copied.\n\nTo connect the plugin: in Allure, open Settings → API and webhooks, create a token with the “Read my workouts” permission, then paste it into this plugin's settings. The administrator of this wanderer server must first have entered the address of your Allure server.\n\nPrivacy: the whole route is copied, including the parts inside your Allure privacy zones. Check the start and finish before making a copy public.",
-      "fr": "Copie dans wanderer les itinéraires que vous avez enregistrés dans Allure. Ils arrivent en privé, et les nouveaux suivent à chaque synchronisation automatique. Si vous modifiez ou supprimez ensuite un itinéraire dans Allure, sa copie dans wanderer ne change pas. Vos activités ne sont jamais copiées.\n\nPour connecter le plugin : dans Allure, ouvrez Paramètres → API et webhooks, créez un jeton avec la permission « Lire mes activités », puis collez-le dans les réglages de ce plugin. L'administrateur de ce serveur wanderer doit d'abord avoir indiqué l'adresse de votre serveur Allure.\n\nConfidentialité : l'itinéraire est copié en entier, y compris les parties situées dans vos zones de confidentialité Allure. Vérifiez le départ et l'arrivée avant de rendre une copie publique.",
-      "de": "Kopiert die Routen, die du in Allure gespeichert hast, nach wanderer. Sie kommen als private Trails an, neue folgen bei jeder automatischen Synchronisierung. Wenn du eine Route später in Allure änderst oder löschst, bleibt die Kopie in wanderer unverändert. Deine Aktivitäten werden nie kopiert.\n\nSo verbindest du das Plugin: Öffne in Allure Einstellungen → API und Webhooks, erstelle ein Token mit der Berechtigung „Meine Aktivitäten lesen“ und füge es in den Einstellungen dieses Plugins ein. Vorher muss die Administration dieses wanderer-Servers die Adresse deines Allure-Servers eingetragen haben.\n\nPrivatsphäre: Die Route wird vollständig kopiert, auch die Abschnitte in deinen Privatsphäre-Zonen von Allure. Prüfe Start und Ziel, bevor du eine Kopie öffentlich machst.",
-      "es": "Copia en wanderer las rutas que has guardado en Allure. Llegan como rutas privadas y las nuevas se añaden en cada sincronización automática. Si después modificas o eliminas una ruta en Allure, su copia en wanderer no cambia. Tus actividades nunca se copian.\n\nPara conectar el plugin: en Allure, abre Ajustes → API y webhooks, crea un token con el permiso «Leer mis actividades» y pégalo en los ajustes de este plugin. Antes, la persona que administra este servidor de wanderer debe haber indicado la dirección de tu servidor de Allure.\n\nPrivacidad: la ruta se copia entera, incluidas las partes que están dentro de tus zonas de privacidad de Allure. Comprueba la salida y la llegada antes de hacer pública una copia.",
-      "nl": "Kopieert de routes die je in Allure hebt opgeslagen naar wanderer. Ze komen binnen als privéroutes en nieuwe volgen bij elke automatische synchronisatie. Als je een route later in Allure wijzigt of verwijdert, verandert de kopie in wanderer niet. Je activiteiten worden nooit gekopieerd.\n\nZo koppel je de plugin: open in Allure Instellingen → API en webhooks, maak een token aan met de machtiging ‘Mijn activiteiten lezen’ en plak het in de instellingen van deze plugin. De beheerder van deze wanderer-server moet eerst het adres van je Allure-server hebben ingevuld.\n\nPrivacy: de hele route wordt gekopieerd, ook de delen binnen je privacyzones in Allure. Controleer het begin en het einde voordat je een kopie openbaar maakt."
+      "en": "Copies the routes you saved in Allure into wanderer, and sends your wanderer trails to Allure. Routes arrive as private trails, and new ones follow with each automatic sync. If you later change or delete a route in Allure, its copy in wanderer does not change. Your activities are never copied.\n\nTo connect the plugin: in Allure, open Settings → API and webhooks, create a token with the “Read my workouts” permission, then paste it into this plugin's settings. To send trails as well, also tick “Import files”. The administrator of this wanderer server must first have entered the address of your Allure server.\n\nTo send a trail: open its menu, choose “Send to...”, then Allure. It becomes a private route there. Allure accepts a single line without gaps, up to 20,000 points. If you change a trail after sending it, delete its route in Allure before sending it again.\n\nPrivacy: routes and trails are copied in full, including the parts inside your Allure privacy zones. Check the start and finish before making a copy public.",
+      "fr": "Copie dans wanderer les itinéraires que vous avez enregistrés dans Allure, et envoie vos itinéraires wanderer vers Allure. Les itinéraires d'Allure arrivent en privé, et les nouveaux suivent à chaque synchronisation automatique. Si vous modifiez ou supprimez ensuite un itinéraire dans Allure, sa copie dans wanderer ne change pas. Vos activités ne sont jamais copiées.\n\nPour connecter le plugin : dans Allure, ouvrez Paramètres → API et webhooks, créez un jeton avec la permission « Lire mes activités », puis collez-le dans les réglages de ce plugin. Pour envoyer aussi des itinéraires, cochez également « Importer des fichiers ». L'administrateur de ce serveur wanderer doit d'abord avoir indiqué l'adresse de votre serveur Allure.\n\nPour envoyer un itinéraire : ouvrez son menu, choisissez « Send to... », puis Allure. Il y devient un itinéraire privé. Allure accepte un seul tracé, sans interruption, de 20 000 points au maximum. Si vous modifiez un itinéraire après l'avoir envoyé, supprimez-le dans Allure avant de le renvoyer.\n\nConfidentialité : les itinéraires sont copiés en entier, y compris les parties situées dans vos zones de confidentialité Allure. Vérifiez le départ et l'arrivée avant de rendre une copie publique.",
+      "de": "Kopiert die Routen, die du in Allure gespeichert hast, nach wanderer und sendet deine wanderer-Trails an Allure. Routen kommen als private Trails an, neue folgen bei jeder automatischen Synchronisierung. Wenn du eine Route später in Allure änderst oder löschst, bleibt die Kopie in wanderer unverändert. Deine Aktivitäten werden nie kopiert.\n\nSo verbindest du das Plugin: Öffne in Allure Einstellungen → API und Webhooks, erstelle ein Token mit der Berechtigung „Meine Aktivitäten lesen“ und füge es in den Einstellungen dieses Plugins ein. Wenn du auch Trails senden möchtest, kreuze zusätzlich „Dateien importieren“ an. Vorher muss die Administration dieses wanderer-Servers die Adresse deines Allure-Servers eingetragen haben.\n\nSo sendest du einen Trail: Öffne sein Menü, wähle „Senden an...“ und dann Allure. Dort wird er zu einer privaten Route. Allure akzeptiert eine einzige Linie ohne Lücken mit höchstens 20 000 Punkten. Wenn du einen Trail nach dem Senden änderst, lösche seine Route in Allure, bevor du ihn erneut sendest.\n\nPrivatsphäre: Routen und Trails werden vollständig kopiert, auch die Abschnitte in deinen Privatsphäre-Zonen von Allure. Prüfe Start und Ziel, bevor du eine Kopie öffentlich machst.",
+      "es": "Copia en wanderer las rutas que has guardado en Allure y envía tus rutas de wanderer a Allure. Las rutas de Allure llegan como privadas y las nuevas se añaden en cada sincronización automática. Si después modificas o eliminas una ruta en Allure, su copia en wanderer no cambia. Tus actividades nunca se copian.\n\nPara conectar el plugin: en Allure, abre Ajustes → API y webhooks, crea un token con el permiso «Leer mis actividades» y pégalo en los ajustes de este plugin. Para enviar también rutas, marca además «Importar archivos». Antes, la persona que administra este servidor de wanderer debe haber indicado la dirección de tu servidor de Allure.\n\nPara enviar una ruta: abre su menú, elige «Send to...» y después Allure. Allí se convierte en una ruta privada. Allure acepta un único trazado sin interrupciones, de 20 000 puntos como máximo. Si modificas una ruta después de enviarla, elimínala en Allure antes de volver a enviarla.\n\nPrivacidad: las rutas se copian enteras, incluidas las partes que están dentro de tus zonas de privacidad de Allure. Comprueba la salida y la llegada antes de hacer pública una copia.",
+      "nl": "Kopieert de routes die je in Allure hebt opgeslagen naar wanderer en stuurt je wanderer-routes naar Allure. Routes uit Allure komen binnen als privéroutes en nieuwe volgen bij elke automatische synchronisatie. Als je een route later in Allure wijzigt of verwijdert, verandert de kopie in wanderer niet. Je activiteiten worden nooit gekopieerd.\n\nZo koppel je de plugin: open in Allure Instellingen → API en webhooks, maak een token aan met de machtiging ‘Mijn activiteiten lezen’ en plak het in de instellingen van deze plugin. Wil je ook routes versturen, vink dan ook ‘Bestanden importeren’ aan. De beheerder van deze wanderer-server moet eerst het adres van je Allure-server hebben ingevuld.\n\nZo verstuur je een route: open het menu van de route, kies ‘Verzenden naar...’ en daarna Allure. Daar wordt het een privéroute. Allure accepteert één lijn zonder onderbrekingen, met hoogstens 20.000 punten. Als je een route na het versturen wijzigt, verwijder die dan in Allure voordat je hem opnieuw verstuurt.\n\nPrivacy: routes worden volledig gekopieerd, ook de delen binnen je privacyzones in Allure. Controleer het begin en het einde voordat je een kopie openbaar maakt."
     },
     "homepageUrl": "https://allure.rocks",
     "icons": {

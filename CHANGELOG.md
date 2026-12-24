@@ -6,6 +6,13 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Send wanderer trails to Allure as private routes with stable
+  `wanderer:<trailId>` keys, multipart GPX upload and local request validation.
+- Keep routes sent from wanderer out of later imports, and add real-instance
+  send coverage for replay, edited tracks, track gaps and token permissions.
+
 ## [0.1.0] - 2026-12-24
 
 First release: copy your planned routes from Allure into wanderer. It needs
